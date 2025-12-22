@@ -1,60 +1,44 @@
 import numpy as np
+from typing import Optional
 import math
 
 
-def get_positional_encoding_component(pos, dim):
-    i = dim // 2
-    if dim % 2 == 0:
-        return math.sin(pos / (10000 ** ((2 * i) / d_model)))
-    else:
-        return math.cos(pos / (10000 ** ((2 * i) / d_model)))
+class AttentionHead:
+    def __init__(self, d_model: int, d_k: int, d_v: Optional[int] = None) -> None:
+        self.d_model = d_model
+        self.d_k = d_k
+        self.d_v = d_v if d_v else d_k
 
+        self.w_k = np.random.randn(self.d_model, self.d_k) * np.sqrt(
+            2.0 / (self.d_model + self.d_k)
+        )
+        self.w_q = np.random.randn(self.d_model, self.d_k) * np.sqrt(
+            2.0 / (self.d_model + self.d_k)
+        )
 
-def get_positional_encoding(pos):
-    return np.array([get_positional_encoding_component(pos, i) for i in range(d_model)])
+        self.w_v = np.random.randn(self.d_model, self.d_v) * np.sqrt(
+            2.0 / (self.d_model + self.d_v)
+        )
 
+    def get_q(self, x: np.ndarray) -> np.ndarray:
+        return x @ self.w_q
 
-d_model = 8
-seq_len = 4
+    def get_k(self, x: np.ndarray) -> np.ndarray:
+        return x @ self.w_k
 
-# Create a sequence of tokens (seq_len x d_model)
-x = np.random.rand(seq_len, d_model)
+    def get_v(self, x: np.ndarray) -> np.ndarray:
+        return x @ self.w_v
 
-# Add positional encoding to each token
-for pos in range(seq_len):
-    x[pos] = x[pos] + get_positional_encoding(pos)
+    def get_attention_scores(self, q: np.ndarray, k: np.ndarray) -> np.ndarray:
+        return q @ k.T / math.sqrt(self.d_k)
 
-d_k = 8
-d_v = 8
+    def softmax(self, a: np.ndarray) -> np.ndarray:
+        e_x = np.exp(a - np.max(a, axis=-1, keepdims=True))
+        return e_x / np.sum(e_x, axis=-1, keepdims=True)
 
-# Use Xavier initialization: randn with proper scaling
-w_k = np.random.randn(d_model, d_k) * np.sqrt(2.0 / (d_model + d_k))
-w_q = np.random.randn(d_model, d_k) * np.sqrt(2.0 / (d_model + d_k))
+    def __call__(self, x: np.ndarray) -> np.ndarray:
+        q = self.get_q(x)
+        k = self.get_k(x)
+        v = self.get_v(x)
 
-w_v = np.random.randn(d_model, d_v) * np.sqrt(2.0 / (d_model + d_v))
-
-# Compute Q, K, V for entire sequence (seq_len x d_k/d_v)
-k = x @ w_k
-q = x @ w_q
-
-v = x @ w_v
-
-# Attention scores: (seq_len x d_k) @ (d_k x seq_len) = (seq_len x seq_len)
-s = q @ k.T / math.sqrt(d_k)
-
-
-def softmax(x):
-    e_x = np.exp(x - np.max(x, axis=-1, keepdims=True))
-    return e_x / np.sum(e_x, axis=-1, keepdims=True)
-
-
-# Apply softmax to get attention weights (seq_len x seq_len)
-s_softmax = softmax(s)
-
-# Apply attention weights to values: (seq_len x seq_len) @ (seq_len x d_v) = (seq_len x d_v)
-output = s_softmax @ v
-
-print("Attention weights:")
-print(s_softmax)
-print("\nOutput:")
-print(output)
+        return self.softmax(self.get_attention_scores(q, k)) @ v
