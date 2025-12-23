@@ -1,7 +1,8 @@
 import numpy as np
 
 from attention import AttentionHead
-from pos_encoder import FrequencyPositionalEncoder
+from embedding.embedder import Embedder
+from embedding.encoding import PositionEncoder
 
 
 def main():
@@ -11,16 +12,20 @@ def main():
 
     print(f"Configuration: d_model={d_model}, d_k={d_k}, seq_len={seq_len}")
 
-    encoder = FrequencyPositionalEncoder(d_model)
+    # Create embedder with positional encoder
+    embedder = Embedder(d_model=d_model, encoders=[PositionEncoder])
     attention = AttentionHead(d_model, d_k)
 
-    x = np.random.rand(seq_len, d_model)
-    print(f"\nInput shape: {x.shape}")
-    print(f"Input:\n{x}")
+    # Create tokens for the sequence
+    tokens = [f"token_{i}" for i in range(seq_len)]
+    print(f"\nTokens: {tokens}")
 
-    x = encoder(x)
-    print(f"\nAfter positional encoding:\n{x}")
+    # Get embeddings (random init + positional encoding applied)
+    x = embedder(tokens)
+    print(f"\nEmbedding output shape: {x.shape}")
+    print(f"Embeddings (with positional encoding):\n{x}")
 
+    # Apply attention
     output = attention(x)
     print(f"\nAttention output shape: {output.shape}")
     print(f"Attention output:\n{output}")
