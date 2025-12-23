@@ -1,3 +1,11 @@
+"""Demonstration of attention mechanism training with backpropagation.
+
+This script trains a single attention head to produce identity-like outputs,
+where each position learns to attend primarily to itself. It demonstrates
+the complete training loop including forward pass, loss computation,
+backpropagation, and weight updates.
+"""
+
 import numpy as np
 
 from attention import AttentionHead
@@ -16,6 +24,12 @@ def mse_grad(y_pred: np.ndarray, y_true: np.ndarray) -> np.ndarray:
 
 
 def main():
+    """Run attention head training demonstration.
+
+    Creates an attention head with positional encodings and trains it
+    to produce identity-like outputs using gradient descent.
+    Displays training progress and summary statistics.
+    """
     d_model = 8
     d_k = 8
     seq_len = 4

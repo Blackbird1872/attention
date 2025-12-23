@@ -1,3 +1,9 @@
+"""Base encoder classes and positional encoding implementation.
+
+This module defines the abstract Encoder base class and the concrete
+PositionEncoder implementation for adding positional information to embeddings.
+"""
+
 from typing import Any, Union, List, Dict
 import numpy as np
 from abc import abstractmethod, ABC
@@ -6,18 +12,51 @@ from pathlib import Path
 
 
 class EncoderData(BaseModel):
+    """Pydantic model for encoder configuration data.
+
+    Attributes:
+        encoder_type: String identifier for the encoder type
+        d_model: Embedding dimension
+        config: Additional configuration parameters
+    """
+
     encoder_type: str
     d_model: int
     config: Dict[str, Any] = {}
 
 
 class Encoder(ABC):
+    """Abstract base class for embedding encoders.
+
+    Encoders apply transformations to embeddings, such as adding
+    positional information or other context-specific modifications.
+
+    Attributes:
+        _registry_name: Optional name for encoder registry auto-registration
+        _d_model: Dimension of embeddings
+    """
+
     _registry_name: str | None = None  # Override in subclasses for auto-registration
 
     def __init__(self, d_model: int) -> None:
+        """Initialize encoder with embedding dimension.
+
+        Args:
+            d_model: Dimension of embeddings to encode
+        """
         self._d_model = d_model
 
     def __call__(self, x: Union[List[np.ndarray], np.ndarray]) -> np.ndarray:
+        """Apply encoding transformation to input.
+
+        Normalizes input to 2D array format before encoding.
+
+        Args:
+            x: Input embeddings as list of arrays or numpy array
+
+        Returns:
+            Encoded embeddings as 2D numpy array
+        """
         # Convert list of arrays to single stacked array
         if isinstance(x, list):
             x = np.vstack(x)
@@ -83,15 +122,40 @@ class Encoder(ABC):
 
 
 class PositionEncoder(Encoder):
+    """Encoder that adds positional information to embeddings.
+
+    Adds row indices as positional encodings to the embedding vectors.
+    Supports setting a custom starting index for the position sequence.
+
+    Attributes:
+        _start: Starting position index (default: 0)
+        _start_frozen: Whether the start index can be modified
+    """
+
     _registry_name = "position"
 
     def __init__(self, d_model: int) -> None:
+        """Initialize positional encoder.
+
+        Args:
+            d_model: Dimension of embeddings
+        """
         super().__init__(d_model)
 
         self._start = 0
         self._start_frozen = False
 
     def set_start_idx(self, start: int) -> None:
+        """Set the starting position index.
+
+        Can only be called once. Subsequent calls will raise an error.
+
+        Args:
+            start: Starting position index
+
+        Raises:
+            ValueError: If start index has already been set
+        """
         if self._start_frozen:
             raise ValueError("Start index is already frozen and cannot be modified")
 

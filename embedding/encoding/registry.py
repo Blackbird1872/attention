@@ -1,3 +1,9 @@
+"""Registry for dynamic encoder creation and management.
+
+This module implements the Registry Factory pattern for encoders,
+allowing encoders to be created by string identifiers.
+"""
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING

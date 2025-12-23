@@ -1,3 +1,10 @@
+"""Embedding management with support for encoding transformations.
+
+This module provides the Embedder class for storing and retrieving vector
+embeddings, with support for batch operations, serialization, and flexible
+encoding pipelines.
+"""
+
 import numpy as np
 import json
 from pathlib import Path
@@ -7,6 +14,13 @@ from .encoding import Encoder, EncoderData
 
 
 class Embedding(BaseModel):
+    """Pydantic model for a single token-embedding pair.
+
+    Attributes:
+        token: Hashable token identifier
+        embedding: Numpy array of embedding values
+    """
+
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
     token: Hashable
