@@ -29,7 +29,7 @@ class Model(ABC):
 
     @abstractmethod
     def backpropogate(self) -> None:
-        
+        pass
 
 
 class CompositeModel(Model):
